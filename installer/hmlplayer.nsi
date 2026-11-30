@@ -50,6 +50,10 @@ VIAddVersionKey "LegalCopyright" "© 2026 ${COMPANY}"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION OpenDefaultApps
 
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_LICENSEPAGE_TEXT_TOP "HML Player is free software under the GNU GPL v3."
+!define MUI_LICENSEPAGE_BUTTON "&Next >"
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "You may use, share and modify it under these terms. Click Next to continue."
+!insertmacro MUI_PAGE_LICENSE "..\LICENSE"
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
@@ -139,6 +143,7 @@ Section "${APPNAME} (required)" SecMain
     SectionIn RO
     SetOutPath "$INSTDIR"
     File /r "${DIST}\*.*"
+    File "..\LICENSE"
 
     WriteRegStr HKLM "${REGKEY}" "InstallDir" "$INSTDIR"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
