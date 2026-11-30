@@ -127,6 +127,9 @@ MpvObject::MpvObject(QQuickItem *parent)
     // Prefer English/Bangla tracks when a file has several.
     mpv_set_option_string(m_mpv, "slang", "en,eng,bn,ben");
     mpv_set_option_string(m_mpv, "alang", "en,eng,bn,ben");
+    // Like PotPlayer: if no subtitle matches those languages, still turn on
+    // the first one instead of leaving the video's subtitles off.
+    mpv_set_option_string(m_mpv, "subs-fallback", "yes");
 
     // Debug aid: set HML_MPV_LOG=<path> to write a verbose mpv log.
     if (qEnvironmentVariableIsSet("HML_MPV_LOG")) {

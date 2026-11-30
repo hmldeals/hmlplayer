@@ -43,14 +43,34 @@ A modern, lightweight video player for Windows, built with **Qt 6 (QML)** and **
    C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-declarative mingw-w64-ucrt-x86_64-qt6-tools mingw-w64-ucrt-x86_64-mpv mingw-w64-ucrt-x86_64-nsis"
    ```
 
-2. Build and run:
+2. Development build (uses MSYS2's shared Qt and libmpv) and run:
 
    ```powershell
    .\build.ps1
    .\run.ps1
    ```
 
-3. Build the installer (`dist\HMLPlayer-Setup-<version>.exe`), needs Git for Windows for `tools/deploy.sh`:
+3. Release build — the small (~18 MB) installer. HML ships a *lean* stack:
+   a decoder-only FFmpeg, an OpenGL-only libplacebo, one self-contained
+   `libmpv-2.dll`, and a static, ICU-free Qt linked into `HMLPlayer.exe`.
+   Build those once (they go to `C:\msys64\opt\hml-deps`; Qt takes a while):
+
+   ```powershell
+   C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm make diffutils mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-meson"
+   ```
+
+   Download the sources into `C:\msys64\opt\hml-deps\src` (FFmpeg 9.1, mpv 0.42.0,
+   libplacebo v7.387.0 with submodules, Qt 6.12.1 qtbase/qtshadertools/qtdeclarative),
+   then from an MSYS2 UCRT64 shell run, in order:
+
+   ```sh
+   tools/lean/build-ffmpeg.sh
+   tools/lean/build-libplacebo.sh
+   tools/lean/build-mpv.sh
+   tools/lean/build-qt.sh
+   ```
+
+   After that, each release is one command (`dist\HMLPlayer-Setup-<version>.exe`):
 
    ```powershell
    .\release.ps1
@@ -65,7 +85,8 @@ A modern, lightweight video player for Windows, built with **Qt 6 (QML)** and **
 | `src/MpvObject.*` | QML item that renders libmpv through OpenGL and exposes playback state |
 | `src/main.cpp` | App startup, single-instance handoff |
 | `qml/Main.qml` | The whole UI |
-| `tools/deploy.sh` | Collects the exe and all DLLs/plugins into `dist/HMLPlayer` |
+| `tools/lean/` | Builds the lean FFmpeg/libplacebo/libmpv/Qt stack and the release app |
+| `tools/deploy.sh` | Bundles a development build with MSYS2's DLLs (large, for testing) |
 | `installer/hmlplayer.nsi` | NSIS installer with file associations |
 
 ## License

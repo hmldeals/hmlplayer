@@ -1,6 +1,6 @@
 import QtCore
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import HMLPlayer
@@ -182,12 +182,34 @@ ApplicationWindow {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: win.cursorIdle ? Qt.BlankCursor : Qt.ArrowCursor
-        onPositionChanged: mouse => win.trackMouse(mouse.y)
+        // Moving the window by dragging the video:
+        //   * press and drag, or
+        //   * double-click and keep the button down on the second click, then drag.
+        // A double-click released without dragging toggles fullscreen as before.
+        property point pressPos
+        property bool dragged: false
+        property bool pendingFullscreen: false   // second click of a double-click is held
+        onPressed: mouse => { pressPos = Qt.point(mouse.x, mouse.y); dragged = false }
+        onPositionChanged: mouse => {
+            win.trackMouse(mouse.y)
+            if (pressed && !dragged && !win.isFull
+                    && Math.abs(mouse.x - pressPos.x) + Math.abs(mouse.y - pressPos.y) > 6) {
+                dragged = true
+                pendingFullscreen = false  // it was a double-click-drag, not a fullscreen toggle
+                clickTimer.stop()          // moving the window must not pause playback
+                win.startSystemMove()
+            }
+        }
+        onReleased: {
+            if (pendingFullscreen) toggleFullScreen()
+            pendingFullscreen = false
+        }
         onExited: { win.mouseInTop = false; win.mouseInBottom = false }
         // A single click pauses only once it's clear it isn't a double-click,
         // so double-click toggles fullscreen without touching playback.
-        onClicked: clickTimer.restart()
-        onDoubleClicked: { clickTimer.stop(); toggleFullScreen() }
+        onClicked: if (!dragged) clickTimer.restart()
+        // Decide on release: drag => move window, no drag => fullscreen.
+        onDoubleClicked: { clickTimer.stop(); pendingFullscreen = true }
         onWheel: wheel => {
             player.setVolume(player.volume + (wheel.angleDelta.y > 0 ? 5 : -5))
             osd("Volume " + Math.round(Math.max(0, Math.min(130, player.volume + (wheel.angleDelta.y > 0 ? 5 : -5)))) + "%")
