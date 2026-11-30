@@ -1,0 +1,14 @@
+# Build output (recreate with build.ps1 / release.ps1)
+build/
+dist/
+
+# Editor / IDE files
+.vscode/
+.idea/
+*.user
+CMakeLists.txt.user*
+.qmlls.ini
+
+# OS junk
+Thumbs.db
+Desktop.ini
