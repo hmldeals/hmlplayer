@@ -59,11 +59,10 @@ A modern, lightweight video player for Windows, built with **Qt 6 (QML)** and **
    C:\msys64\usr\bin\bash.exe -lc "pacman -S --needed --noconfirm make diffutils mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-meson"
    ```
 
-   Download the sources into `C:\msys64\opt\hml-deps\src` (FFmpeg 9.1, mpv 0.42.0,
-   libplacebo v7.387.0 with submodules, Qt 6.12.1 qtbase/qtshadertools/qtdeclarative),
-   then from an MSYS2 UCRT64 shell run, in order:
+   Then from an MSYS2 UCRT64 shell (with `git` installed: `pacman -S git`) run, in order:
 
    ```sh
+   tools/lean/fetch-sources.sh      # downloads + verifies FFmpeg, mpv, libplacebo, Qt
    tools/lean/build-ffmpeg.sh
    tools/lean/build-libplacebo.sh
    tools/lean/build-mpv.sh
@@ -88,6 +87,32 @@ A modern, lightweight video player for Windows, built with **Qt 6 (QML)** and **
 | `tools/lean/` | Builds the lean FFmpeg/libplacebo/libmpv/Qt stack and the release app |
 | `tools/deploy.sh` | Bundles a development build with MSYS2's DLLs (large, for testing) |
 | `installer/hmlplayer.nsi` | NSIS installer with file associations |
+
+## Code signing policy
+
+Release installers are built from this repository's source code by
+[GitHub Actions](.github/workflows/build.yml): every upstream source (FFmpeg, mpv,
+libplacebo, Qt) is pinned and verified by checksum in
+[`tools/lean/fetch-sources.sh`](tools/lean/fetch-sources.sh), and the build
+scripts in [`tools/lean`](tools/lean) are part of the repository.
+
+HML Player is applying for free code signing from
+[SignPath Foundation](https://signpath.org). Until that is approved, installers
+are **not signed**, and Windows SmartScreen may warn when you run them.
+
+**Team roles**
+
+- Committers and reviewers: [hmldeals](https://github.com/hmldeals)
+- Approvers (sign releases): [hmldeals](https://github.com/hmldeals)
+
+Changes from people outside this list are reviewed by a committer before they are merged.
+
+## Privacy
+
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or operating it.
+HML Player has no telemetry, ads or update pings; it only goes online when you
+open a URL or stream yourself.
 
 ## License
 

@@ -1,0 +1,80 @@
+# Builds HML Player's release installer from source on GitHub's Windows runners:
+# pinned + checksummed upstream sources (tools/lean/fetch-sources.sh) ->
+# lean FFmpeg / libplacebo / libmpv / static Qt -> HMLPlayer.exe -> NSIS installer.
+# The heavy dependency builds are cached and only rerun when their scripts change.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    env:
+      HML_DEPS: /d/hml-deps
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make diffutils
+          pacboy: >-
+            toolchain:p cmake:p ninja:p meson:p nasm:p pkgconf:p python:p nsis:p
+            dav1d:p libass:p uchardet:p libiconv:p zlib:p bzip2:p
+
+      - name: Fetch and verify upstream sources
+        run: bash tools/lean/fetch-sources.sh
+
+      - name: Restore lean dependency cache
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            D:\hml-deps\prefix
+            D:\hml-deps\qt-static
+          key: lean-deps-v1-${{ hashFiles('tools/lean/fetch-sources.sh', 'tools/lean/build-ffmpeg.sh', 'tools/lean/build-libplacebo.sh', 'tools/lean/build-mpv.sh', 'tools/lean/build-qt.sh') }}
+
+      - name: Build lean dependencies (FFmpeg, libplacebo, libmpv, static Qt)
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          bash tools/lean/build-ffmpeg.sh
+          bash tools/lean/build-libplacebo.sh
+          bash tools/lean/build-mpv.sh
+          bash tools/lean/build-qt.sh
+
+      - name: Build HML Player
+        run: bash tools/lean/build-app.sh
+
+      - name: Build installer
+        run: |
+          cd installer
+          makensis -V2 hmlplayer.nsi
+          cd ../dist
+          sha256sum HMLPlayer-Setup-*.exe | tee SHA256SUMS.txt
+
+      - name: Upload installer (unsigned)
+        uses: actions/upload-artifact@v4
+        with:
+          name: HMLPlayer-installer-unsigned
+          path: |
+            dist/HMLPlayer-Setup-*.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
